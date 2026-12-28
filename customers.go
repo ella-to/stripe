@@ -16,6 +16,13 @@ type CreateCustomerParams struct {
 	Description string
 	Metadata    map[string]string
 
+	// Address is the billing address. Taxes uses its Country and State to pick
+	// the tax rates of the customer.
+	Address Address
+	// TaxExempt marks a customer who pays no tax (TaxExempt), or a business
+	// that accounts for the tax itself (TaxReverseCharge).
+	TaxExempt CustomerTaxExempt
+
 	// PaymentMethod optionally attaches a payment method ("pm_...") and makes
 	// it the customer's default, so Subscribe and ChargeCustomer can bill it
 	// without a Checkout page. In test mode use a test token such as
@@ -41,6 +48,12 @@ func (c *Client) CreateCustomer(ctx context.Context, p CreateCustomerParams) (*C
 	}
 	if p.Description != "" {
 		params.Description = String(p.Description)
+	}
+	if p.Address != (Address{}) {
+		params.Address = addressParams(p.Address)
+	}
+	if p.TaxExempt != "" {
+		params.TaxExempt = String(string(p.TaxExempt))
 	}
 	for k, v := range p.Metadata {
 		params.AddMetadata(k, v)
@@ -117,6 +130,10 @@ type UpdateCustomerParams struct {
 	Phone       string
 	Description string
 	Metadata    map[string]string
+	// Address sets the billing address. Pass it in full.
+	Address Address
+	// TaxExempt changes the tax status; TaxNotExempt removes an exemption.
+	TaxExempt CustomerTaxExempt
 }
 
 // UpdateCustomer patches an existing customer.
@@ -137,6 +154,12 @@ func (c *Client) UpdateCustomer(ctx context.Context, customerID string, p Update
 	if p.Description != "" {
 		params.Description = String(p.Description)
 	}
+	if p.Address != (Address{}) {
+		params.Address = addressParams(p.Address)
+	}
+	if p.TaxExempt != "" {
+		params.TaxExempt = String(string(p.TaxExempt))
+	}
 	for k, v := range p.Metadata {
 		params.AddMetadata(k, v)
 	}
@@ -154,4 +177,19 @@ func (c *Client) DeleteCustomer(ctx context.Context, customerID string) error {
 	c.prep(&params.Params)
 	_, err := c.api.V1Customers.Delete(ctx, customerID, params)
 	return err
+}
+
+// addressParams converts an address to request parameters, leaving out empty
+// fields.
+func addressParams(a Address) *sgo.AddressParams {
+	opt := func(v string) *string {
+		if v == "" {
+			return nil
+		}
+		return &v
+	}
+	return &sgo.AddressParams{
+		Line1: opt(a.Line1), Line2: opt(a.Line2), City: opt(a.City),
+		State: opt(a.State), PostalCode: opt(a.PostalCode), Country: opt(a.Country),
+	}
 }

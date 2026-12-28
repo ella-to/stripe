@@ -12,6 +12,10 @@ type (
 	AccountLink = sgo.AccountLink
 	// Customer is a Stripe customer.
 	Customer = sgo.Customer
+	// Address is a postal address, e.g. a customer's.
+	Address = sgo.Address
+	// CustomerTaxExempt says whether a customer pays tax.
+	CustomerTaxExempt = sgo.CustomerTaxExempt
 	// Product is a Stripe product.
 	Product = sgo.Product
 	// Price is a Stripe price (one-off or recurring).
@@ -63,6 +67,13 @@ type (
 	PauseReason = sgo.SubscriptionStatusDetailsPausedSubscriptionType
 	// TrialOffer is a reusable introductory offer (see CreateTrialOffer).
 	TrialOffer = sgo.ProductCatalogTrialOffer
+)
+
+// Tax statuses of a customer.
+const (
+	TaxNotExempt     = sgo.CustomerTaxExemptNone
+	TaxExempt        = sgo.CustomerTaxExemptExempt
+	TaxReverseCharge = sgo.CustomerTaxExemptReverse
 )
 
 // Subscription statuses, re-exported for switch statements in webhook handlers.

@@ -97,6 +97,9 @@ stripe tax_rates list --active=true --limit 5
 stripe trigger checkout.session.completed
 ```
 
+Want tax picked per region from your own list, and a reminder of what to file?
+See [13 · Tax filing](../13-tax-filing).
+
 ## Next
 
 → [11 · Marketplace (Connect)](../11-marketplace)

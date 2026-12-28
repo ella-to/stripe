@@ -146,6 +146,8 @@ The amounts are read from Stripe's own records, so there is no ledger to keep.
 - Periods use UTC. Change it with `stripe.WithTaxTimeZone(loc)`.
 - Tax collected for a region that is missing from the table is logged as a
   warning and has `Listed: false` in the report.
+- Stripe files the tax of Managed Payments sales. One-off sales are left out, but
+  subscription invoices are not: subtract them yourself if you use both.
 - Marketplaces: `client.ForAccount("acct_...").Taxes(table)` handles a seller's taxes.
 
 ## Test it

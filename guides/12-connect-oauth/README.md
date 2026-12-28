@@ -103,4 +103,4 @@ stripe.On(hooks, stripe.EventAccountApplicationDeauthorized, func(ctx context.Co
 
 ## Next
 
-→ Back to the [guides index](../README.md)
+→ [13 · Tax filing](../13-tax-filing)

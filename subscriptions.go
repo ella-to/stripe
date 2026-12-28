@@ -143,7 +143,10 @@ type SubscribeParams struct {
 
 	// CouponID applies a discount, if any.
 	CouponID string
-	Metadata map[string]string
+	// TaxRateIDs applies tax rates to every invoice of the subscription (see
+	// Taxes.RatesFor and CreateTaxRate).
+	TaxRateIDs []string
+	Metadata   map[string]string
 
 	// ConnectedAccount, when set, creates the subscription on behalf of that
 	// connected account ("acct_..."), making it the settlement merchant.
@@ -194,6 +197,7 @@ func (c *Client) Subscribe(ctx context.Context, p SubscribeParams) (*Subscriptio
 			{Coupon: String(p.CouponID)},
 		}
 	}
+	params.DefaultTaxRates = stringSlice(p.TaxRateIDs)
 	for k, v := range p.Metadata {
 		params.AddMetadata(k, v)
 	}
@@ -254,6 +258,9 @@ type SubscriptionCheckoutParams struct {
 	CouponID            string // apply a coupon up front.
 	AllowPromotionCodes bool   // or let the customer type a promotion code.
 	AutomaticTax        bool   // calculate tax with Stripe Tax.
+	// TaxRateIDs applies tax rates to every invoice of the subscription (see
+	// Taxes.RatesFor and CreateTaxRate). Ignored when AutomaticTax is set.
+	TaxRateIDs []string
 
 	// AllowedPaymentMethods limits which payment methods Checkout may offer,
 	// e.g. []string{"card", "link"}. It filters the methods Stripe would show
@@ -332,6 +339,8 @@ func (c *Client) CheckoutSubscription(ctx context.Context, p SubscriptionCheckou
 	params.AllowedPaymentMethodTypes = stringSlice(p.AllowedPaymentMethods)
 	if p.AutomaticTax {
 		params.AutomaticTax = &sgo.CheckoutSessionCreateAutomaticTaxParams{Enabled: Bool(true)}
+	} else {
+		params.SubscriptionData.DefaultTaxRates = stringSlice(p.TaxRateIDs)
 	}
 	for k, v := range p.Metadata {
 		params.AddMetadata(k, v)

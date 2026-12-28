@@ -35,7 +35,7 @@ how to test locally with the Stripe CLI → **[guides/](./guides)**
 | [03 · One-time payment](./guides/03-one-time-payment)         | [10 · Tax](./guides/10-tax)                                      |
 | [04 · Shopping cart](./guides/04-shopping-cart)               | [11 · Marketplace (Connect)](./guides/11-marketplace)            |
 | [05 · Subscriptions](./guides/05-subscriptions)               | [12 · Connect OAuth](./guides/12-connect-oauth)                  |
-| [06 · Free trials](./guides/06-free-trials)                   |                                                                  |
+| [06 · Free trials](./guides/06-free-trials)                   | [13 · Tax filing](./guides/13-tax-filing)                        |
 
 ## Features
 
@@ -48,7 +48,7 @@ how to test locally with the Stripe CLI → **[guides/](./guides)**
 | **Usage billing** | Meters, package pricing with automatic overage, idempotent usage events, expiring credit grants                 |
 | **Webhooks**      | Generic, type-safe dispatcher: verifies signatures, decodes into the right Go type, async or sync handlers, slog logging, forwarding; endpoint management; thin event notifications that fetch fresh objects |
 | **Connect**       | Express onboarding, account readiness, Express dashboard links, OAuth for existing accounts, per-account platform fees on direct charges, Checkout and subscriptions |
-| **Tax**           | Tax rates per jurisdiction (platform or connected account), Stripe Tax at Checkout                              |
+| **Tax**           | Tax rates per jurisdiction (platform or connected account), Stripe Tax at Checkout; your own region table → tax per customer, collected tax per region, and a callback when a return is due |
 
 ## Quick reference
 
@@ -299,6 +299,30 @@ rate, _ := client.CreateTaxRate(ctx, stripe.TaxRateParams{
 cart.WithTaxRates(rate.ID)  // manual rates on every line
 cart.WithAutomaticTax()     // or Stripe Tax (activate it in the Dashboard first)
 ```
+
+**Tax per region, and what to file.** List the regions you are registered in;
+the customer's address picks the rates, and your function is called with the
+amount to file when a period closes:
+
+```go
+table, _ := stripe.NewTaxTable(
+    stripe.TaxRegion{Country: "US", State: "CA", Name: "Sales Tax", Percentage: 7.25, Filing: stripe.FileQuarterly, DueDay: 31},
+    stripe.TaxRegion{Country: "DE", Name: "VAT", Percentage: 19, Inclusive: true, Filing: stripe.FileMonthly, DueDay: 10},
+)
+taxes := client.Taxes(table)
+
+calc, _ := taxes.Calculate(ctx, cus.ID, stripe.Dollars(40)) // calc.Tax, calc.Total
+rates, _ := taxes.RatesFor(ctx, cus.ID)                     // for WithTaxRates or TaxRateIDs
+cart.WithTaxRates(rates...)
+
+taxes.OnFiling(func(ctx context.Context, f stripe.TaxFiling) error {
+    return email(ctx, f.Region.Code(), f.Guide()) // period, due date, amounts, how to file
+})
+go taxes.Run(ctx) // or taxes.NotifyDue(ctx, time.Now()) from a cron job
+```
+
+Amounts are read back from Stripe, refunds included. You supply the rates and
+submit the returns; see [guide 13](./guides/13-tax-filing) for what is counted.
 
 ## Testing
 

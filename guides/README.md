@@ -19,6 +19,7 @@ and a `main.go` that runs as-is in **test mode**.
 | 10  | [Tax](./10-tax)                                        | Tax rates at checkout, Stripe Tax                               |
 | 11  | [Marketplace (Connect)](./11-marketplace)              | Seller onboarding, payments with a platform fee, payouts        |
 | 12  | [Connect OAuth (multi-tenant)](./12-connect-oauth)     | Tenants connect their own Stripe account                        |
+| 13  | [Tax filing](./13-tax-filing)                          | Tax from your own region table, and a call when it is time to file |
 
 ## Before you start
 
